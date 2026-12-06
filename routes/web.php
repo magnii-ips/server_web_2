@@ -4,6 +4,7 @@ use App\Http\Controllers\MainController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ArticleController;
+Route::resource('articles.comments', CommentController::class)->shallow();
 
 Route::get('/', [MainController::class, 'index'])->name('home');
 
