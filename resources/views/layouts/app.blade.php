@@ -1,63 +1,40 @@
+@php
+    $routeExists = fn ($uri) => collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
+        ->contains(fn ($r) => $r->uri() === $uri && in_array('GET', $r->methods()));
+
+    $menu = [
+        ['uri' => '/',        'title' => 'Главная',     'active' => request()->is('/')],
+        ['uri' => 'articles', 'title' => 'Новости',     'active' => request()->is('articles*')],
+        ['uri' => 'about',    'title' => 'О нас',       'active' => request()->is('about')],
+        ['uri' => 'contacts', 'title' => 'Контакты',    'active' => request()->is('contacts')],
+        ['uri' => 'signin',   'title' => 'Регистрация', 'active' => request()->is('signin')],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') | {{ config('app.name') }}</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            background: #f5f5f5;
-            color: #222;
-        }
-        header {
-            background: #2d3748;
-            padding: 15px 30px;
-        }
-        nav a {
-            color: #fff;
-            text-decoration: none;
-            margin-right: 20px;
-            font-size: 18px;
-        }
-        nav a:hover {
-            text-decoration: underline;
-        }
-        main {
-            flex: 1;
-            padding: 30px;
-            max-width: 900px;
-            margin: 0 auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        footer {
-            background: #2d3748;
-            color: #fff;
-            text-align: center;
-            padding: 15px;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="/">Главная</a>
-            <a href="/about">О нас</a>
-            <a href="/contacts">Контакты</a>
+    <header class="header">
+        <nav class="nav">
+            @foreach ($menu as $item)
+                @if ($routeExists($item['uri']))
+                    <a href="{{ url($item['uri']) }}" class="{{ $item['active'] ? 'active' : '' }}">{{ $item['title'] }}</a>
+                @endif
+            @endforeach
         </nav>
     </header>
 
-    <main>
+    <main class="main">
         @yield('content')
     </main>
 
-    <footer>
-        Щербинин Тихон, группа 251-321
+    <footer class="footer">
+        {{ config('app.name') }}
     </footer>
 </body>
 </html>
