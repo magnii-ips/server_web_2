@@ -1,13 +1,12 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\MainController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ArticleController;
-Route::resource('articles.comments', CommentController::class)->shallow();
 
 Route::get('/', [MainController::class, 'index'])->name('home');
-
 Route::get('/galery/{id}', [MainController::class, 'galery'])->name('galery');
 
 Route::get('/about', function () {
@@ -25,8 +24,22 @@ Route::get('/contacts', function () {
     return view('contacts', ['contacts' => $contacts]);
 });
 
-Route::get('/signin', [AuthController::class, 'create']);
+Route::get('/signin', [AuthController::class, 'create'])->name('register');
+Route::post('/signin', [AuthController::class, 'registration'])->name('register.store');
 
-Route::post('/signin', [AuthController::class, 'registration']);
+Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.store');
 
-Route::resource('articles', ArticleController::class);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::resource('articles', ArticleController::class)->except(['index', 'show']);
+    Route::resource('articles.comments', CommentController::class)
+        ->shallow()
+        ->except(['index', 'show']);
+});
+
+Route::resource('articles', ArticleController::class)->only(['index', 'show']);
+Route::resource('articles.comments', CommentController::class)
+    ->shallow()
+    ->only(['index', 'show']);

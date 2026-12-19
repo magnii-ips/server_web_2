@@ -13,7 +13,7 @@
         </ul>
     @endif
 
-    <form action="/signin" method="POST">
+    <form action="{{ route('register.store') }}" method="POST">
         @csrf
 
         <div style="margin-bottom: 10px;">
@@ -23,12 +23,17 @@
 
         <div style="margin-bottom: 10px;">
             <label for="email">Email</label><br>
-            <input type="text" id="email" name="email" value="{{ old('email') }}">
+            <input type="email" id="email" name="email" value="{{ old('email') }}">
         </div>
 
         <div style="margin-bottom: 10px;">
             <label for="password">Пароль</label><br>
             <input type="password" id="password" name="password">
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <label for="password_confirmation">Подтверждение пароля</label><br>
+            <input type="password" id="password_confirmation" name="password_confirmation">
         </div>
 
         <button type="submit">Зарегистрироваться</button>

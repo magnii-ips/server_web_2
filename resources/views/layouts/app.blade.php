@@ -1,15 +1,3 @@
-@php
-    $routeExists = fn ($uri) => collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
-        ->contains(fn ($r) => $r->uri() === $uri && in_array('GET', $r->methods()));
-
-    $menu = [
-        ['uri' => '/',        'title' => 'Главная',     'active' => request()->is('/')],
-        ['uri' => 'articles', 'title' => 'Новости',     'active' => request()->is('articles*')],
-        ['uri' => 'about',    'title' => 'О нас',       'active' => request()->is('about')],
-        ['uri' => 'contacts', 'title' => 'Контакты',    'active' => request()->is('contacts')],
-        ['uri' => 'signin',   'title' => 'Регистрация', 'active' => request()->is('signin')],
-    ];
-@endphp
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -21,15 +9,29 @@
 <body>
     <header class="header">
         <nav class="nav">
-            @foreach ($menu as $item)
-                @if ($routeExists($item['uri']))
-                    <a href="{{ url($item['uri']) }}" class="{{ $item['active'] ? 'active' : '' }}">{{ $item['title'] }}</a>
-                @endif
-            @endforeach
+            <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Главная</a>
+            <a href="{{ route('articles.index') }}" class="{{ request()->is('articles*') ? 'active' : '' }}">Новости</a>
+            <a href="{{ url('/about') }}" class="{{ request()->is('about') ? 'active' : '' }}">О нас</a>
+            <a href="{{ url('/contacts') }}" class="{{ request()->is('contacts') ? 'active' : '' }}">Контакты</a>
+
+            @auth
+                <span>{{ auth()->user()->name }}</span>
+                <form action="{{ route('logout') }}" method="POST" style="display: inline;">
+                    @csrf
+                    <button type="submit">Выйти</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="{{ request()->routeIs('login') ? 'active' : '' }}">Вход</a>
+                <a href="{{ route('register') }}" class="{{ request()->routeIs('register') ? 'active' : '' }}">Регистрация</a>
+            @endauth
         </nav>
     </header>
 
     <main class="main">
+        @if (session('status'))
+            <p style="color: green;">{{ session('status') }}</p>
+        @endif
+
         @yield('content')
     </main>
 
