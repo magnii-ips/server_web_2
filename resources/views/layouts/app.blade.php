@@ -11,6 +11,11 @@
         <nav class="nav">
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Главная</a>
             <a href="{{ route('articles.index') }}" class="{{ request()->is('articles*') ? 'active' : '' }}">Новости</a>
+
+            @can('create', \App\Models\Article::class)
+                <a href="{{ route('articles.create') }}" class="{{ request()->routeIs('articles.create') ? 'active' : '' }}">Создать новость</a>
+            @endcan
+
             <a href="{{ url('/about') }}" class="{{ request()->is('about') ? 'active' : '' }}">О нас</a>
             <a href="{{ url('/contacts') }}" class="{{ request()->is('contacts') ? 'active' : '' }}">Контакты</a>
 
@@ -30,6 +35,10 @@
     <main class="main">
         @if (session('status'))
             <p style="color: green;">{{ session('status') }}</p>
+        @endif
+
+        @if (session('error'))
+            <p style="color: red;">{{ session('error') }}</p>
         @endif
 
         @yield('content')

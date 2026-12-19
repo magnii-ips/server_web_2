@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,12 @@ class AuthController extends Controller
             'password' => 'required|string|min:6|confirmed',
         ]);
 
-        User::create($validated);
+        $readerRoleId = Role::where('slug', 'reader')->value('id');
+
+        User::create([
+            ...$validated,
+            'role_id' => $readerRoleId,
+        ]);
 
         return redirect()
             ->route('login')

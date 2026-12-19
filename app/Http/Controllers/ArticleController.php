@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class ArticleController extends Controller
 {
@@ -30,12 +31,16 @@ class ArticleController extends Controller
     // Форма создания
     public function create()
     {
+        Gate::authorize('create', Article::class);
+
         return view('articles.create');
     }
 
     // Сохранение новой статьи
     public function store(Request $request)
     {
+        Gate::authorize('create', Article::class);
+
         $validated = $request->validate($this->rules());
 
         Article::create($validated);
@@ -52,12 +57,16 @@ class ArticleController extends Controller
     // Форма редактирования
     public function edit(Article $article)
     {
+        Gate::authorize('update', $article);
+
         return view('articles.edit', ['article' => $article]);
     }
 
     // Сохранение изменений
     public function update(Request $request, Article $article)
     {
+        Gate::authorize('update', $article);
+
         $validated = $request->validate($this->rules());
 
         $article->update($validated);
@@ -68,6 +77,8 @@ class ArticleController extends Controller
     // Удаление
     public function destroy(Article $article)
     {
+        Gate::authorize('delete', $article);
+
         $article->delete();
 
         return redirect('/articles')->with('success', 'Статья удалена');
