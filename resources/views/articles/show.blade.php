@@ -1,44 +1,50 @@
-@extends('layouts.app')
+@if (session('success'))
+    <div class="alert alert-success">{{ session('success') }}</div>
+@endif
 
-@section('title', $article->name)
+@if (session('error'))
+    <div class="alert alert-danger">{{ session('error') }}</div>
+@endif
 
-@section('content')
-    @if (session('success'))
-        <p class="alert-success">{{ session('success') }}</p>
-    @endif
-
-    <h1>{{ $article->name }}</h1>
-    <small>{{ $article->date }}</small>
-
-    @if ($article->full_image)
-        <p><img src="{{ asset($article->full_image) }}" alt="{{ $article->name }}" style="max-width: 100%;"></p>
-    @endif
-
-    <p>{{ $article->desc }}</p>
-
-    <a href="/articles/{{ $article->id }}/edit" class="btn btn-light">Редактировать</a>
-
-    <h2>Комментарии ({{ $article->comments->count() }})</h2>
-
-    <p><a href="/articles/{{ $article->id }}/comments/create" class="btn">+ Добавить комментарий</a></p>
-
-    @foreach ($article->comments as $comment)
-        <div class="news-item" style="display: block;">
-            <strong>{{ $comment->author }}</strong>
-            <small>{{ $comment->created_at->format('d.m.Y H:i') }}</small>
-            <p>{{ $comment->text }}</p>
-
-            <div class="news-actions">
-                <a href="/comments/{{ $comment->id }}/edit" class="btn btn-light">Редактировать</a>
-
-                <form action="/comments/{{ $comment->id }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn-danger">Удалить</button>
-                </form>
-            </div>
+@auth
+    <form action="{{ route('comments.store', $article) }}" method="POST" class="mb-4">
+        @csrf
+        <div class="mb-2">
+            <label for="body" class="form-label">Добавить комментарий</label>
+            <textarea name="body" id="body" rows="3" class="form-control" required>{{ old('body') }}</textarea>
+            @error('body')
+                <div class="text-danger small">{{ $message }}</div>
+            @enderror
         </div>
-    @endforeach
+        <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+    </form>
+@else
+    <p class="text-muted">Войдите, чтобы оставить комментарий.</p>
+@endauth
 
-    <p><a href="/articles">← К списку</a></p>
-@endsection
+@foreach ($article->comments()->with('user')->latest()->get() as $comment)
+    <div class="border rounded p-3 mb-2">
+        <div class="fw-bold">
+            {{ $comment->user?->name ?? $comment->author ?? 'Пользователь' }}
+        </div>
+        <div class="mt-1">{{ $comment->body }}</div>
+
+        @if (Gate::any(['update-comment', 'delete-comment'], $comment))
+            <div class="mt-2 d-flex gap-2">
+                @can('update-comment', $comment)
+                    <a href="{{ route('comments.edit', $comment) }}" class="btn btn-outline-secondary btn-sm">
+                        Редактировать
+                    </a>
+                @endcan
+
+                @can('delete-comment', $comment)
+                    <form action="{{ route('comments.destroy', $comment) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                    </form>
+                @endcan
+            </div>
+        @endif
+    </div>
+@endforeach

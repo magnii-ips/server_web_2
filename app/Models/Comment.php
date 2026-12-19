@@ -10,10 +10,20 @@ class Comment extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['article_id', 'author', 'text'];
+    protected $fillable = [
+        'article_id',
+        'user_id',
+        'author',
+        'body',
+    ];
 
     public function article(): BelongsTo
     {
         return $this->belongsTo(Article::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
