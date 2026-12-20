@@ -7,6 +7,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-light bg-light">
@@ -70,6 +71,14 @@
     <main>
         @yield('content')
     </main>
+
+    <div
+        id="realtime-notifications"
+        class="toast-container position-fixed bottom-0 end-0 p-3"
+        style="z-index: 1080;"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
