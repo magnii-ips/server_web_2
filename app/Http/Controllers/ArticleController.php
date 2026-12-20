@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ArticleCreatedMail;
 use App\Models\Article;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 
 class ArticleController extends Controller
 {
@@ -43,7 +46,18 @@ class ArticleController extends Controller
 
         $validated = $request->validate($this->rules());
 
-        Article::create($validated);
+        $article = Article::create($validated);
+
+        $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))
+            ->whereNotNull('email')
+            ->pluck('email')
+            ->all();
+
+        $recipients = !empty($moderators)
+            ? $moderators
+            : [config('mail.from.address')];
+
+        Mail::to($recipients)->send(new ArticleCreatedMail($article));
 
         return redirect('/articles')->with('success', 'Статья создана');
     }
