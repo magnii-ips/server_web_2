@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Events\NewArticleEvent;
 use App\Jobs\VeryLongJob;
 use App\Models\Article;
+use App\Models\User;
+use App\Notifications\ArticleCreatedNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 
 class ArticleController extends Controller
 {
@@ -50,6 +53,14 @@ class ArticleController extends Controller
         VeryLongJob::dispatch($article);
         broadcast(new NewArticleEvent($article));
 
+        $readers = User::query()
+            ->when(auth()->id(), fn ($query, $id) => $query->where('id', '!=', $id))
+            ->get();
+
+        if ($readers->isNotEmpty()) {
+            Notification::send($readers, new ArticleCreatedNotification($article));
+        }
+
         return redirect('/articles')->with('success', 'Статья создана');
     }
 
@@ -66,7 +77,7 @@ class ArticleController extends Controller
     // Форма редактирования
     public function edit(Article $article)
     {
-        Gate::authorize('update', $article);
+        Gate::authorize('update', Article::class);
 
         return view('articles.edit', ['article' => $article]);
     }
@@ -74,7 +85,7 @@ class ArticleController extends Controller
     // Сохранение изменений
     public function update(Request $request, Article $article)
     {
-        Gate::authorize('update', $article);
+        Gate::authorize('update', Article::class);
 
         $validated = $request->validate($this->rules());
 
@@ -86,7 +97,7 @@ class ArticleController extends Controller
     // Удаление
     public function destroy(Article $article)
     {
-        Gate::authorize('delete', $article);
+        Gate::authorize('delete', Article::class);
 
         $article->delete();
 

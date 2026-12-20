@@ -8,6 +8,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        @media (min-width: 992px) {
+            .navbar-expand-lg .navbar-collapse {
+                display: flex !important;
+                visibility: visible !important;
+            }
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-light bg-light">
@@ -44,8 +53,48 @@
                     @endauth
                 </ul>
 
-                <ul class="navbar-nav">
+                <ul class="navbar-nav align-items-lg-center">
                     @auth
+                        @php
+                            $unreadNotifications = auth()->user()->unreadNotifications;
+                        @endphp
+                        <li class="nav-item dropdown me-2">
+                            <a
+                                class="nav-link dropdown-toggle position-relative"
+                                href="#"
+                                role="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                Уведомления
+                                @if($unreadNotifications->count() > 0)
+                                    <span class="badge bg-danger ms-1">{{ $unreadNotifications->count() }}</span>
+                                @endif
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" style="min-width: 300px;">
+                                @forelse($unreadNotifications as $notification)
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-wrap"
+                                            href="{{ route('notifications.read', $notification->id) }}"
+                                        >
+                                            <div class="fw-semibold">
+                                                {{ $notification->data['name'] ?? $notification->data['title'] ?? 'Новая статья' }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {{ $notification->created_at->diffForHumans() }}
+                                            </small>
+                                        </a>
+                                    </li>
+                                @empty
+                                    <li>
+                                        <span class="dropdown-item-text text-muted">
+                                            Нет непрочитанных уведомлений
+                                        </span>
+                                    </li>
+                                @endforelse
+                            </ul>
+                        </li>
                         <li class="nav-item">
                             <span class="navbar-text me-3">{{ auth()->user()->name }}</span>
                         </li>
