@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\API;
 
 use App\Events\NewArticleEvent;
+namespace App\Http\Controllers;
 use App\Jobs\VeryLongJob;
 use App\Models\Article;
 use App\Models\User;
@@ -57,15 +58,9 @@ class ArticleController extends Controller
             return Article::orderBy('date', 'desc')->paginate(self::PER_PAGE);
         });
 
-        return view('articles.index', ['articles' => $articles]);
-    }
-
-    // Форма создания
-    public function create()
-    {
-        Gate::authorize('create', Article::class);
-
-        return view('articles.create');
+        return response()->json([
+            'articles' => $articles,
+        ], 200);
     }
 
     // Сохранение новой статьи
@@ -90,7 +85,10 @@ class ArticleController extends Controller
             Notification::send($readers, new ArticleCreatedNotification($article));
         }
 
-        return redirect('/articles')->with('success', 'Статья создана');
+        return response()->json([
+            'success' => 'Статья создана',
+            'article' => $article,
+        ], 201);
     }
 
     // Просмотр одной статьи
@@ -106,15 +104,9 @@ class ArticleController extends Controller
             return $article;
         });
 
-        return view('articles.show', ['article' => $cachedArticle]);
-    }
-
-    // Форма редактирования
-    public function edit(Article $article)
-    {
-        Gate::authorize('update', Article::class);
-
-        return view('articles.edit', ['article' => $article]);
+        return response()->json([
+            'article' => $cachedArticle,
+        ], 200);
     }
 
     // Сохранение изменений
@@ -128,7 +120,10 @@ class ArticleController extends Controller
 
         Cache::flush();
 
-        return redirect('/articles/' . $article->id)->with('success', 'Статья обновлена');
+        return response()->json([
+            'success' => 'Статья обновлена',
+            'article' => $article,
+        ], 200);
     }
 
     // Удаление
@@ -140,6 +135,8 @@ class ArticleController extends Controller
 
         Cache::flush();
 
-        return redirect('/articles')->with('success', 'Статья удалена');
+        return response()->json([
+            'success' => 'Статья удалена',
+        ], 200);
     }
 }

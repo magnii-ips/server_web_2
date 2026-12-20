@@ -1,19 +1,15 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\API;
 
+namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function create()
-    {
-        return view('auth.signin');
-    }
-
     public function registration(Request $request)
     {
         $validated = $request->validate([
@@ -24,19 +20,18 @@ class AuthController extends Controller
 
         $readerRoleId = Role::where('slug', 'reader')->value('id');
 
-        User::create([
+        $user = User::create([
             ...$validated,
             'role_id' => $readerRoleId,
         ]);
 
-        return redirect()
-            ->route('login')
-            ->with('status', 'Регистрация прошла успешно. Войдите в аккаунт.');
-    }
+        $token = $user->createToken('auth_token')->plainTextToken;
 
-    public function loginForm()
-    {
-        return view('auth.login');
+        return response()->json([
+            'status' => 'Регистрация прошла успешно. Войдите в аккаунт.',
+            'user' => $user,
+            'token' => $token,
+        ], 201);
     }
 
     public function login(Request $request)
@@ -46,22 +41,24 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
-            return back()
-                ->withErrors(['email' => 'Неверный email или пароль.'])
-                ->onlyInput('email');
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Неверный email или пароль.',
+                'errors' => [
+                    'email' => ['Неверный email или пароль.'],
+                ],
+            ], 401);
         }
 
-        $request->session()->regenerate();
-
-        /** @var User $user */
-        $user = Auth::user();
         $token = $user->createToken('auth_token')->plainTextToken;
-        $request->session()->put('sanctum_token', $token);
 
-        return redirect()
-            ->route('home')
-            ->with('status', 'Вы вошли в систему.');
+        return response()->json([
+            'status' => 'Вы вошли в систему.',
+            'user' => $user,
+            'token' => $token,
+        ], 200);
     }
 
     public function logout(Request $request)
@@ -72,14 +69,8 @@ class AuthController extends Controller
             $user->tokens()->delete();
         }
 
-        Auth::guard('web')->logout();
-
-        $request->session()->forget('sanctum_token');
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()
-            ->route('home')
-            ->with('status', 'Вы вышли из аккаунта.');
+        return response()->json([
+            'status' => 'Вы вышли из аккаунта.',
+        ], 200);
     }
 }
