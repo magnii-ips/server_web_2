@@ -8,58 +8,52 @@ use Illuminate\Http\Request;
 
 class CommentController extends Controller
 {
-    private function rules(): array
-    {
-        return [
-            'author' => 'required|string|min:2|max:100',
-            'text' => 'required|string|min:3|max:1000',
-        ];
-    }
-
-    // Список комментариев показывается на странице статьи
-    public function index(Article $article)
-    {
-        return redirect('/articles/' . $article->id);
-    }
-
-    public function create(Article $article)
-    {
-        return view('comments.create', ['article' => $article]);
-    }
-
     public function store(Request $request, Article $article)
     {
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
 
-        $article->comments()->create($validated);
+        $user = $request->user();
+        $authorName = $user?->name ?? 'Пользователь';
 
-        return redirect('/articles/' . $article->id)->with('success', 'Комментарий добавлен');
+        $article->comments()->create([
+            'user_id'     => $user?->id,
+            'author'      => $authorName,
+            'author_name' => $authorName,
+            'text'        => $validated['body'],
+            'body'        => $validated['body'],
+            'is_approved' => false,
+        ]);
+
+        return back()->with('status', 'Комментарий отправлен на модерацию.');
     }
 
-    public function show(Comment $comment)
+    public function moderationIndex()
     {
-        return redirect('/articles/' . $comment->article_id);
+        $comments = Comment::with(['article', 'user'])
+            ->where('is_approved', false)
+            ->latest()
+            ->paginate(10);
+
+        return view('comments.moderation', [
+            'comments' => $comments,
+        ]);
     }
 
-    public function edit(Comment $comment)
+    public function approve(Comment $comment)
     {
-        return view('comments.edit', ['comment' => $comment]);
+        $comment->update([
+            'is_approved' => true,
+        ]);
+
+        return back()->with('success', 'Комментарий одобрен.');
     }
 
-    public function update(Request $request, Comment $comment)
+    public function reject(Comment $comment)
     {
-        $validated = $request->validate($this->rules());
-
-        $comment->update($validated);
-
-        return redirect('/articles/' . $comment->article_id)->with('success', 'Комментарий обновлён');
-    }
-
-    public function destroy(Comment $comment)
-    {
-        $articleId = $comment->article_id;
         $comment->delete();
 
-        return redirect('/articles/' . $articleId)->with('success', 'Комментарий удалён');
+        return back()->with('success', 'Комментарий отклонён и удалён.');
     }
 }

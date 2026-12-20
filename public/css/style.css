@@ -121,3 +121,89 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--denim-light
     .news-item { flex-direction: column; }
     .news-img { width: 100%; height: 200px; }
 }
+
+nav[role="navigation"] svg,
+.pagination svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: inline-block;
+}
+
+/* Центрирование контента, статей и форм */
+main {
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+
+.news-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 16px;
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.news-img {
+    width: 180px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.news-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.news-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+/* Формы входа, регистрации и создания/редактирования */
+form:not(.d-inline):not(.news-actions form) {
+    max-width: 540px;
+}
+
+.auth-card,
+.form-card {
+    max-width: 480px;
+    margin: 32px auto;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+/* Картинки и стрелки пагинации не расползаются */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+nav[role="navigation"] svg,
+.pagination svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: inline-block;
+}
+
+@media (max-width: 640px) {
+    .news-item {
+        flex-direction: column;
+    }
+
+    .news-img {
+        width: 100%;
+        height: 180px;
+    }
+}

@@ -66,6 +66,10 @@ class ArticleController extends Controller
     // Просмотр одной статьи
     public function show(Article $article)
     {
+        $article->load([
+            'comments' => fn ($query) => $query->approved()->latest(),
+        ]);
+
         return view('articles.show', ['article' => $article]);
     }
 

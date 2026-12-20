@@ -9,30 +9,38 @@
         <p class="alert-success">{{ session('success') }}</p>
     @endif
 
-    <p><a href="/articles/create" class="btn">+ Добавить статью</a></p>
+    @can('create', \App\Models\Article::class)
+        <p><a href="{{ route('articles.create') }}" class="btn">+ Добавить статью</a></p>
+    @endcan
 
     @foreach ($articles as $article)
         <article class="news-item">
             @if ($article->preview_image)
-                <a href="/articles/{{ $article->id }}">
+                <a href="{{ route('articles.show', $article) }}">
                     <img class="news-img" src="{{ asset($article->preview_image) }}" alt="{{ $article->name }}">
                 </a>
             @endif
 
             <div class="news-body">
-                <h3><a href="/articles/{{ $article->id }}">{{ $article->name }}</a></h3>
+                <h3><a href="{{ route('articles.show', $article) }}">{{ $article->name }}</a></h3>
                 <small>{{ $article->date }}</small>
                 <p>{{ $article->shortDesc }}</p>
 
-                <div class="news-actions">
-                    <a href="/articles/{{ $article->id }}/edit" class="btn btn-light">Редактировать</a>
+                @if (auth()->user()?->can('update', $article) || auth()->user()?->can('delete', $article))
+                    <div class="news-actions">
+                        @can('update', $article)
+                            <a href="{{ route('articles.edit', $article) }}" class="btn btn-light">Редактировать</a>
+                        @endcan
 
-                    <form action="/articles/{{ $article->id }}" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn-danger">Удалить</button>
-                    </form>
-                </div>
+                        @can('delete', $article)
+                            <form action="{{ route('articles.destroy', $article) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-danger">Удалить</button>
+                            </form>
+                        @endcan
+                    </div>
+                @endif
             </div>
         </article>
     @endforeach
