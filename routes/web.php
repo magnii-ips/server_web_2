@@ -4,8 +4,8 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\MainController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\NotificationController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/notifications/{notification}/read', [NotificationController::class, 'read'])
@@ -55,7 +55,11 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-Route::resource('articles', ArticleController::class)->only(['index', 'show']);
+Route::resource('articles', ArticleController::class)->only(['index']);
+Route::get('/articles/{article}', [ArticleController::class, 'show'])
+    ->middleware('log.article.view')
+    ->name('articles.show');
+
 Route::resource('articles.comments', CommentController::class)
     ->shallow()
     ->only(['index', 'show']);
