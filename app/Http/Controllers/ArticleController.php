@@ -8,11 +8,15 @@ use App\Models\Article;
 use App\Models\User;
 use App\Notifications\ArticleCreatedNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 
 class ArticleController extends Controller
 {
+    private const PER_PAGE = 5;
+    private const INDEX_PAGES_KEY = 'articles.index.pages';
+
     private function rules(): array
     {
         return [
@@ -25,10 +29,33 @@ class ArticleController extends Controller
         ];
     }
 
+    private function forgetIndexCache(): void
+    {
+        $pages = Cache::get(self::INDEX_PAGES_KEY, []);
+
+        foreach ($pages as $page) {
+            Cache::forget("articles.index.page.{$page}");
+        }
+
+        Cache::forget('articles.index.page.1');
+        Cache::forget(self::INDEX_PAGES_KEY);
+    }
+
     // Список с пагинацией
     public function index()
     {
-        $articles = Article::orderBy('date', 'desc')->paginate(5);
+        $page = max(1, (int) request()->get('page', 1));
+        $cacheKey = "articles.index.page.{$page}";
+
+        $pages = Cache::get(self::INDEX_PAGES_KEY, []);
+        if (!in_array($page, $pages, true)) {
+            $pages[] = $page;
+            Cache::forever(self::INDEX_PAGES_KEY, $pages);
+        }
+
+        $articles = Cache::remember($cacheKey, now()->addMinutes(10), function () {
+            return Article::orderBy('date', 'desc')->paginate(self::PER_PAGE);
+        });
 
         return view('articles.index', ['articles' => $articles]);
     }
@@ -50,6 +77,8 @@ class ArticleController extends Controller
 
         $article = Article::create($validated);
 
+        $this->forgetIndexCache();
+
         VeryLongJob::dispatch($article);
         broadcast(new NewArticleEvent($article));
 
@@ -67,11 +96,17 @@ class ArticleController extends Controller
     // Просмотр одной статьи
     public function show(Article $article)
     {
-        $article->load([
-            'comments' => fn ($query) => $query->approved()->latest(),
-        ]);
+        $cacheKey = "articles.show.{$article->id}";
 
-        return view('articles.show', ['article' => $article]);
+        $cachedArticle = Cache::rememberForever($cacheKey, function () use ($article) {
+            $article->load([
+                'comments' => fn ($query) => $query->approved()->latest(),
+            ]);
+
+            return $article;
+        });
+
+        return view('articles.show', ['article' => $cachedArticle]);
     }
 
     // Форма редактирования
@@ -91,6 +126,8 @@ class ArticleController extends Controller
 
         $article->update($validated);
 
+        Cache::flush();
+
         return redirect('/articles/' . $article->id)->with('success', 'Статья обновлена');
     }
 
@@ -100,6 +137,8 @@ class ArticleController extends Controller
         Gate::authorize('delete', Article::class);
 
         $article->delete();
+
+        Cache::flush();
 
         return redirect('/articles')->with('success', 'Статья удалена');
     }
