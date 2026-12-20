@@ -50,6 +50,7 @@ class ArticleController extends Controller
 
         $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))
             ->whereNotNull('email')
+            ->where('email', 'not like', '%@example.com')
             ->pluck('email')
             ->all();
 
